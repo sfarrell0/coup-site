@@ -5,7 +5,9 @@ import {card} from './cards.mjs'
 
 const el=id=>document.getElementById(id)
 const title=s=>s[0].toUpperCase()+s.slice(1)
-const name=i=>i===0&&!watch?'You':['Dax','Carlos','Holmes','Nixon'][i]
+let opponent=1
+const identity=i=>i===1?opponent:i
+const name=i=>i===0&&!watch?'You':['Dax','Carlos','Holmes','Nixon'][identity(i)]
 const photos=[null,'carlos.jpg','holmes.jpg','nixon.jpg']
 el('stack').innerHTML=card('hidden')
 el('board').addEventListener('click',e=>{
@@ -49,6 +51,7 @@ document.querySelectorAll('dialog').forEach(d=>d.onclose=schedule)
 el('help').onclick=el('rules').onclick=()=>modal('guideModal')
 el('close').onclick=()=>el('guideModal').close()
 el('learn').onclick=()=>modal('training')
+el('credits').onclick=()=>modal('photoCredits')
 el('watch').onclick=()=>modal('modes')
 el('back').onclick=()=>{
  if(mode==='live'&&!confirm('Leave this game? Your progress will be lost.'))return
@@ -70,6 +73,8 @@ async function start(players,spectate){
  mode='loading'
  n=players
  watch=spectate
+ // Pick the opponent once per playable duel. Replay uses this same identity.
+ opponent=n===2&&!watch?1+Math.floor(Math.random()*3):1
  frames=[]
  index=0
  target=null
@@ -230,11 +235,11 @@ function seat(state,i){
  const exchanging=state.seat===i&&pool.length
  const visible=mode!=='live'||!i
  const cards=exchanging&&visible?pool:visible?hands[i]:Array(2-revealed[i].length).fill('hidden')
- const avatar=i?`<div class="avatar"><img src="${photos[i]}" alt=""></div>`:watch?'<div class="avatar initials">D</div>':''
+ const avatar=i?`<div class="avatar"><img src="${photos[identity(i)]}" alt=""></div>`:watch?'<div class="avatar initials">D</div>':''
  const face=(r,dead=false)=>r==='hidden'||selectable?card(r,dead):
    `<button class="inspect" data-role="${r}" aria-label="About ${title(r)}${dead?' (lost)':''}">${card(r,dead)}</button>`
  const tag=selectable?'button':'div'
- return `<${tag} class="seat ${state.seat===i?'active':''} ${selectable?'selectable':''}" data-seat="${i}">
+ return `<${tag} class="seat ${state.seat===i?'active':''} ${selectable?'selectable':''}" data-seat="${i}" data-identity="${identity(i)}">
  <div class="row">${avatar}<b>${name(i)}</b><span class="coin" aria-label="${coins[i]} coins">● ${coins[i]}</span></div>
  <div class="cards">${cards.map(r=>face(r)).join('')}${exchanging&&visible?'':revealed[i].map(r=>face(r,true)).join('')}</div></${tag}>`
 }
