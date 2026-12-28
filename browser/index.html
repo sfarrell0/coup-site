@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131118">
+<title>Coup · Sam Farrell</title>
+<meta name="description" content="Play Coup against trained AI opponents or watch a match and inspect each bluff, prediction and challenge.">
+<link rel="icon" href="crown.svg">
+<link rel="stylesheet" href="style.css">
+<main>
+<section id="home">
+<header><a href="https://samfarrell.dev">← Sam Farrell</a><button id="help">How to play ↗</button></header>
+<div class="hero">
+<div class="fan" aria-hidden="true"></div>
+<small>REINFORCEMENT LEARNING</small>
+<h1>Coup<span>.</span></h1>
+<p>Can you outbluff an AI trained through self-play?</p>
+<div class="choices">
+<button class="primary" data-n="2">Play 1v1 <i>→</i></button>
+<button data-n="4">Play four-player <i>→</i></button>
+<button id="watch">Watch AI <i>▷</i></button>
+</div>
+<div id="stats"></div>
+<button id="learn">How it was trained ↗</button>
+</div>
+</section>
+<section id="table" hidden>
+<header><button id="back">‹ Home</button><button id="rules">Rules</button><button id="historyBtn">History</button><button id="speed">1×</button></header>
+<div id="board">
+<div id="others"></div>
+<div id="felt">
+<div id="deck"><div id="stack" aria-hidden="true"></div><span id="remaining"></span></div>
+<div id="event" aria-live="polite"></div>
+<svg id="bank" viewBox="0 0 52 46" aria-label="Coin bank" role="img">
+<defs><g id="chip" stroke="#96551e"><path d="M1 6v4a14 5 0 0 0 28 0V6" fill="#c28439"/><ellipse cx="15" cy="6" rx="14" ry="5" fill="#f9ce77"/><ellipse cx="15" cy="6" rx="9" ry="3" fill="none" stroke="#d0923e"/></g></defs>
+<use href="#chip" x="2" y="24"/><use href="#chip" x="2" y="19"/><use href="#chip" x="2" y="14"/><use href="#chip" x="2" y="9"/><use href="#chip" x="2" y="4"/>
+<use href="#chip" x="20" y="29"/><use href="#chip" x="20" y="24"/><use href="#chip" x="20" y="19"/>
+</svg></div>
+<div id="mine"></div>
+</div>
+<section id="dock">
+<h2 id="prompt" aria-live="polite"></h2>
+<div id="recap" hidden></div>
+<div id="actions"></div>
+<div id="player" hidden>
+<input type="range" min="0" value="0" id="seek" aria-label="Decision">
+<div class="controls"><button id="prev" aria-label="Previous decision">‹</button><button id="pause">Pause</button><button id="next" aria-label="Next decision">›</button><button id="insight">Inside AI</button></div>
+</div>
+<div id="analysis"></div>
+</section>
+</section>
+</main>
+<dialog id="modes"><form method="dialog"><button>Close ×</button></form><h2>Watch AI</h2><p>See every hand and inspect each bot’s predictions.</p><div class="choices"><button data-watch="2">Watch duel</button><button data-watch="4">Watch four players</button></div></dialog>
+<dialog id="log"><form method="dialog"><button>Close ×</button></form><h2>History</h2><div id="history"></div></dialog>
+<dialog id="training"><form method="dialog"><button>Close ×</button></form><h2>Inside the AI</h2>
+<p><strong>LSTM Gen 2</strong> plays duels. It reads up to 32 recent events to interpret claims in context. In 5,000 seat-balanced duels it won 3,088 games against the previous champion (61.76%).</p>
+<p><strong>Wide field 380</strong> plays four-player games. Each seat uses the same model with its own view of the table.</p>
+<p>Each bot sees its own hand, public actions, claims, coins and revealed cards. It estimates the possible hands of every opponent, rules out impossible combinations, then uses those estimates to choose among legal moves.</p>
+<p>Moves are sampled by probability, so the same position can lead to different bluffs. Watch a game or replay yours to compare the predictions with the actual hands.</p>
+<p>Inference runs entirely on your device. Your record stays in this browser.</p>
+<a href="https://x.com/cm_magolatino">Bot photo · Carlos Matos ↗</a>
+<p><a href="https://commons.wikimedia.org/wiki/File:Elizabeth_Holmes_2014_cropped.jpg">Elizabeth Holmes</a> · Max Morse for TechCrunch · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> · circular crop</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:Richard_Nixon_presidential_portrait_(1).jpg">Richard Nixon</a> · U.S. Army Audiovisual Center · public domain</p></dialog>
+<dialog id="roleInfo"><form method="dialog"><button>Close ×</button></form><div id="roleBody"></div></dialog>
+<dialog id="guideModal"><button id="close">Close ×</button><h2>How to play</h2>
+<p>Tap any face-up card for its abilities. During target selection, tap an opponent to confirm your move.</p>
+<p>Be the last player with influence. Each card is one influence. Lose both and you’re out. In a duel the first player starts with one coin.</p>
+<p>Take income (+1) or foreign aid (+2). Spend 7 coins for an unblockable coup that removes one influence. At 10 coins you must coup.</p>
+<div id="guide"></div>
+<p>You may claim any role, even if you don’t have it. Challenge a bluff and the claimant loses influence. If they prove it, they replace the card and you lose influence. Blocks can be challenged too.</p>
+<p>Passing on a challenge still lets you block when eligible. A failed challenge against an assassin can cost you both cards.</p></dialog>
+<script type="module" src="app.mjs"></script>
+</html>
+
+
