@@ -215,7 +215,7 @@ function choices(){
  }
 }
 function inspect(frame){
- if(!frame.prediction)return '<p>Your decision · no AI prediction</p>'
+ if(!frame.prediction)return '<p>Your decision</p>'
  const {options,beliefs}=frame.prediction
  const bar=(k,v)=>`<div class="bar"><span>${k}</span><meter max="1" value="${v}"></meter>${Math.round(100*v)}%</div>`
  const moves=Object.entries(options).sort((a,b)=>b[1]-a[1]).map(([a,p])=>bar((a===frame.action?'✓ ':'')+label(a),p)).join('')

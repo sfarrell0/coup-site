@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#131118">
 <title>Coup · Sam Farrell</title>
-<meta name="description" content="Play Coup against trained AI opponents or watch a match and inspect each bluff, prediction and challenge.">
+<meta name="description" content="Play Coup against trained agents or watch a match and inspect each bluff, prediction and challenge.">
 <link rel="icon" href="crown.svg">
 <link rel="stylesheet" href="style.css">
 <main>
@@ -14,11 +14,11 @@
 <div class="fan" aria-hidden="true"></div>
 <small>REINFORCEMENT LEARNING</small>
 <h1>Coup<span>.</span></h1>
-<p>Can you outbluff an AI trained through self-play?</p>
+<p>Can you outbluff a model trained through self-play?</p>
 <div class="choices">
 <button class="primary" data-n="2">Play 1v1 <i>→</i></button>
 <button data-n="4">Play four-player <i>→</i></button>
-<button id="watch">Watch AI <i>▷</i></button>
+<button id="watch">Watch self-play <i>▷</i></button>
 </div>
 <div id="stats"></div>
 <button id="learn">How it was trained ↗</button>
@@ -45,15 +45,15 @@
 <div id="actions"></div>
 <div id="player" hidden>
 <input type="range" min="0" value="0" id="seek" aria-label="Decision">
-<div class="controls"><button id="prev" aria-label="Previous decision">‹</button><button id="pause">Pause</button><button id="next" aria-label="Next decision">›</button><button id="insight">Inside AI</button></div>
+<div class="controls"><button id="prev" aria-label="Previous decision">‹</button><button id="pause">Pause</button><button id="next" aria-label="Next decision">›</button><button id="insight">Model insights</button></div>
 </div>
 <div id="analysis"></div>
 </section>
 </section>
 </main>
-<dialog id="modes"><form method="dialog"><button>Close ×</button></form><h2>Watch AI</h2><p>See every hand and inspect each bot’s predictions.</p><div class="choices"><button data-watch="2">Watch duel</button><button data-watch="4">Watch four players</button></div></dialog>
+<dialog id="modes"><form method="dialog"><button>Close ×</button></form><h2>Watch self-play</h2><p>See every hand and inspect each bot’s predictions.</p><div class="choices"><button data-watch="2">Watch duel</button><button data-watch="4">Watch four players</button></div></dialog>
 <dialog id="log"><form method="dialog"><button>Close ×</button></form><h2>History</h2><div id="history"></div></dialog>
-<dialog id="training"><form method="dialog"><button>Close ×</button></form><h2>Inside the AI</h2>
+<dialog id="training"><form method="dialog"><button>Close ×</button></form><h2>How the models work</h2>
 <p><strong>LSTM Gen 2</strong> plays duels. It reads up to 32 recent events to interpret claims in context. In 5,000 seat-balanced duels it won 3,088 games against the previous champion (61.76%).</p>
 <p><strong>Wide field 380</strong> plays four-player games. Each seat uses the same model with its own view of the table.</p>
 <p>Each bot sees its own hand, public actions, claims, coins and revealed cards. It estimates the possible hands of every opponent, rules out impossible combinations, then uses those estimates to choose among legal moves.</p>

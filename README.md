@@ -1,6 +1,6 @@
 # Coup
 
-A mobile-first, client-side game with trained AI opponents, spectator mode and decision replay. Each mode downloads its own model on demand.
+A mobile-first, client-side game with trained agents, spectator mode and decision replay. Each mode downloads its own model on demand.
 
 Run `python -m http.server 8047 --directory browser --bind 127.0.0.1` and open http://127.0.0.1:8047/.
 
