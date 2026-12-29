@@ -262,3 +262,26 @@ h1{font-size:clamp(54px,9svh,86px);line-height:1.1}
 #quickJoin input{flex:1;min-width:0;height:44px;font:16px "Segoe UI",sans-serif;padding:0 10px;background:#191321;border:1px solid #755c98;border-radius:9px;color:white}
 #quickJoin button{float:none;background:#d0b4f6;color:#241431;padding:0 16px;font-weight:600}
 #quickJoin small{font:12px/20px "Segoe UI",sans-serif;letter-spacing:0;color:#c6b5d7}
+#confidence{padding:18px;max-height:94dvh;border:1px solid #65547e;border-radius:18px}
+#graphTitle{font-size:21px;margin:7px 0 18px}
+#observers button{flex:1;padding:4px}
+#graphQuestion,#graphFact{font-size:14px;color:#ded6ed}
+#plot{display:block;width:100%;cursor:crosshair}
+#plot text{font:11px "Segoe UI",sans-serif;fill:#bdb4ce}
+#moment{width:calc(85% + 16px);margin-left:calc(11.875% - 8px);height:36px;accent-color:#c4a2fa}
+#graphRoles{display:flex;flex-wrap:wrap;gap:6px}
+#graphRoles button{flex:1 0 28%;padding:6px 3px;color:var(--ink);font-size:13px}
+#graphRoles strong{display:block;font-size:18px}
+#graphRoles button[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 15%,transparent)}
+#graphFact{margin:15px 0;line-height:1.65}
+#jump{width:100%}
+#recap #graph{font-weight:600;color:#debfff}
+#scores tr:nth-child(1){--metal:#ffda85}
+#scores tr:nth-child(2){--metal:#d0d9ed}
+#scores tr:nth-child(3){--metal:#efa777}
+#leaders #scores tr.podium td{background:color-mix(in srgb,var(--metal) 8%,transparent);border-block:1px solid color-mix(in srgb,var(--metal) 22%,transparent)}
+#leaders #scores tr.podium.mine td{background:#ad88ef29;border-block-color:#b798e15e}
+#leaders #scores tr.podium td:first-child{border-radius:12px 0 0 12px}
+#leaders #scores tr.podium td:last-child{border-radius:0 12px 12px 0}
+#leaders #scores tr.podium :is(td.metric,td:nth-child(2)){color:var(--metal)}
+.medal{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#281e27;font-weight:800;font-size:14px;background:linear-gradient(145deg,#fff9,var(--metal) 45%,#0003),var(--metal);box-shadow:inset 0 0 0 2px var(--metal),inset 0 0 0 3px #0004}

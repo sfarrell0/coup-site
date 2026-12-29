@@ -57,6 +57,17 @@
 </section>
 </section>
 </main>
+<dialog id="confidence" aria-labelledby="graphTitle">
+<form method="dialog"><button>Close ×</button></form>
+<h2 id="graphTitle">Reading your hand</h2>
+<div id="observers" class="tabs" role="group" aria-label="Opponent"></div>
+<p id="graphQuestion"></p>
+<svg id="plot" viewBox="0 0 320 172" role="img" aria-label="Role probability across opponent decisions"></svg>
+<input id="moment" type="range" min="0" aria-label="Opponent decision">
+<div id="graphRoles" role="group" aria-label="Role to graph"></div>
+<div id="graphFact" aria-live="polite"></div>
+<button id="jump" class="primary">Replay this decision ↗</button>
+</dialog>
 <dialog id="leaders" aria-labelledby="boardTitle">
 <div class="boardHead"><h2 id="boardTitle">Leaderboard</h2>
 <button id="refresh" aria-label="Refresh standings">↻</button>

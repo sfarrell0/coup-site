@@ -381,9 +381,10 @@ function report(){
  const box=el('recap')
  box.innerHTML='<div class="metrics">'+entries.map(([k,v])=>'<div><strong>'+v+'</strong>'+k+'</div>').join('')+'</div>'+
    (best?'<button id="highlight">'+highlight+' ↗</button>':'')+
-   '<div class="reportLinks"><button id="details">How it’s scored</button><button id="share">Share result ↗</button></div>'+
+   '<div class="reportLinks"><button id="details">Scoring</button>'+(reads?'<button id="graph">Confidence graph ↗</button>':'')+'<button id="share">Share result ↗</button></div>'+
    '<p id="scoring" hidden>A bluff passes if nobody challenges the false claim, even if the action is later blocked. The boldest one had the lowest average predicted chance you held the role. Opponents guessed your exact hand on '+exact+' of '+reads+' decisions.</p><span id="shared" role="status"></span>'
  if(best)el('highlight').onclick=()=>{film(true);seek(best.index+1)}
+ if(reads)el('graph').onclick=()=>openGraph(best)
  el('details').onclick=()=>{el('scoring').hidden=!el('scoring').hidden}
  el('share').onclick=async()=>{
    const outcome=game.winner===0?'Victory':game.winner===null?'Draw':'Defeat'
@@ -533,7 +534,10 @@ async function standings(background=false){
      const tr=el('scores').insertRow()
      const rank=tr.insertCell()
      rank.textContent=i+1
-     if(i===0)rank.innerHTML='<svg viewBox="0 0 24 24" width="20" fill="currentColor" role="img" aria-label="First"><path d="M2 6l6 5 4-8 4 8 6-5-3 12H5zm3 14h14v2H5z"/></svg>'
+     if(i<3){
+       tr.classList.add('podium')
+       rank.innerHTML=`<span class="medal" aria-label="Rank ${i+1}">${i+1}</span>`
+     }
      const player=tr.insertCell()
      player.textContent=row.nick
      const count=document.createElement('small')
@@ -612,3 +616,85 @@ for(const key of Object.keys(filters)){
  }
 }
 
+
+const graphColors=['#cd9bff','#d1d5e1','#7bc9ff','#81e9a5','#ff8c98']
+function readings(rows,seat){
+ return rows.flatMap((f,index)=>{
+   if(f.seat!==seat||!f.prediction||!f.hands[0].length)return []
+   // Belief heads run clockwise, beginning with the next seat.
+   const handOdds=f.prediction.beliefs[f.hands.length-seat-1]
+   const chances=config.roles.map(role=>handOdds.reduce((sum,p,k)=>sum+(config.hands[k].includes(role)?p:0),0))
+   return [{index,hand:f.hands[0],action:f.action,chances}]
+ })
+}
+function openGraph(best){
+ const series=Array.from({length:n-1},(_,i)=>({seat:i+1,points:readings(frames,i+1)})).filter(s=>s.points.length)
+ if(!series.length)return
+ let role=best?config.roles.indexOf(best.role):0
+ const slider=el('moment')
+ const plot=el('plot')
+ let active=series.find(s=>s.points.some(p=>p.index===best?.index+1))||series[0]
+ function draw(){
+   const {seat,points}=active
+   const k=+slider.value
+   const current=points[k]
+   const color=graphColors[role]
+   const x=i=>points.length===1?175:38+272*i/(points.length-1)
+   const y=p=>143-127*p.chances[role]
+   const pct=v=>Math.round(v*100)+'%'
+   const line=points.map((p,i)=>x(i)+','+y(p)).join(' ')
+   el('graphQuestion').textContent=name(seat)+'’s estimate that you held '+title(config.roles[role])
+   plot.setAttribute('aria-label',el('graphQuestion').textContent+' from '+pct(points[0].chances[role])+' to '+pct(points.at(-1).chances[role]))
+   plot.innerHTML=[0,25,50,75,100].map(v=>{
+     const h=143-1.27*v
+     return `<path stroke="#ffffff20" d="M38 ${h}H310"/><text x="0" y="${h+4}">${v}%</text>`
+   }).join('')+`
+     <polygon points="${line} ${x(points.length-1)},143 ${x(0)},143" fill="${color}" opacity=".1"/>
+     <polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round"/>
+     <path d="M${x(k)} 8V143" stroke="${color}" stroke-dasharray="3 3"/>
+     <circle cx="${x(k)}" cy="${y(current)}" r="5" fill="${color}" stroke="#211c30" stroke-width="2"/>
+     <text x="38" y="164">First read</text><text x="310" text-anchor="end" y="164">${points.length===1?'Only read':'Last read'}</text>`
+   for(const b of el('graphRoles').children){
+     const j=+b.value
+     b.querySelector('strong').textContent=pct(current.chances[j])
+     b.setAttribute('aria-pressed',j===role)
+   }
+   el('graphFact').innerHTML=`<b>Read ${k+1} of ${points.length}</b> · ${name(seat)} · ${label(current.action)}<br>Your hand · ${current.hand.map(title).join(' + ')}`
+   el('jump').onclick=()=>{el('confidence').close();film(true);seek(current.index)}
+ }
+ function choose(s){
+   active=s
+   for(const b of el('observers').children)b.setAttribute('aria-pressed',+b.value===s.seat)
+   slider.max=s.points.length-1
+   slider.disabled=s.points.length===1
+   const focus=s.points.findIndex(p=>p.index===best?.index+1)
+   slider.value=focus<0?slider.max:focus
+   draw()
+ }
+ el('observers').replaceChildren()
+ el('observers').hidden=series.length===1
+ for(const s of series){
+   const b=document.createElement('button')
+   b.value=s.seat
+   b.textContent=name(s.seat)
+   b.onclick=()=>choose(s)
+   el('observers').append(b)
+ }
+ el('graphRoles').replaceChildren()
+ config.roles.forEach((r,i)=>{
+   const b=document.createElement('button')
+   b.value=i
+   b.style.setProperty('--ink',graphColors[i])
+   b.innerHTML=title(r)+'<strong></strong>'
+   b.onclick=()=>{role=i;draw()}
+   el('graphRoles').append(b)
+ })
+ slider.oninput=draw
+ plot.onclick=e=>{
+   const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+   slider.value=Math.round((point.x-38)/272*Number(slider.max))
+   draw()
+ }
+ choose(active)
+ modal('confidence')
+}
