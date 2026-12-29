@@ -53,24 +53,32 @@
 </section>
 </section>
 </main>
-<dialog id="leaders">
-<form method="dialog"><button>Close ×</button></form>
-<h2>Leaderboard</h2>
+<dialog id="leaders" aria-labelledby="boardTitle">
+<div class="boardHead"><h2 id="boardTitle">Leaderboard</h2>
+<button id="refresh" aria-label="Refresh standings">↻</button>
+<form method="dialog"><button aria-label="Close leaderboard">×</button></form></div>
+<div id="size" class="tabs" role="group" aria-label="Players">
+<button value="2" aria-pressed="true">Duel</button><button value="4" aria-pressed="false">4 players</button></div>
+<div class="periodRow"><div id="period" class="switch" role="group" aria-label="Period">
+<button value="today" aria-pressed="true">Today</button><button value="all" aria-pressed="false">All time</button></div>
+<span id="playerCount"></span></div>
+<div id="rankScroll"><table aria-label="Standings">
+<thead><tr id="order"><th scope="col">#</th><th scope="col">Player</th>
+<th scope="col" aria-sort="descending"><button value="wins" aria-pressed="true">Wins</button></th>
+<th scope="col"><button value="rate" aria-pressed="false">Win %</button></th>
+<th scope="col"><button value="best" aria-pressed="false">Streak</button></th>
+</tr></thead><tbody id="scores"></tbody></table>
+<p id="rankStatus" role="status"></p></div>
+<div id="boardFoot">
+<button id="editNick" aria-expanded="false" aria-controls="join"></button>
 <form id="join">
 <label for="nick">Public nickname</label>
 <div class="joinRow"><input id="nick" autocomplete="off" maxlength="14" placeholder="Your nickname" required pattern="[a-zA-Z0-9_\-]{1,14}" title="Use letters, digits, _ or -"><button class="primary" id="joinBtn">Join</button></div>
 <p id="privacy">Joining posts your finished games from this browser. Use letters, numbers, _ or -.</p>
 <button type="button" id="leave" hidden>Stop posting</button>
 </form>
-<div class="filters">
-<select id="size" aria-label="Players"><option value="2">Duel</option><option value="4">4 players</option></select>
-<select id="period" aria-label="Period"><option value="today">Today</option><option value="all">All time</option></select>
-<select id="order" aria-label="Rank by"><option value="wins">Wins</option><option value="rate">Win rate</option><option value="best">Streak</option></select>
+<details><summary>Ranking rules</summary>Today resets at midnight Pacific. Tap a stat to rank by wins, win rate (5 games minimum), or longest win streak. Shows up to 50 players. Scores are self-reported.</details>
 </div>
-<p id="rankStatus" role="status"></p>
-<table><thead><tr><th>#</th><th>Player</th><th>Wins</th><th>Games</th><th>Rate</th><th>Best</th></tr></thead><tbody id="scores"></tbody></table>
-<p>Today resets at midnight Pacific. Win rate rankings require five games. Best is the longest win streak. Scores are self-reported.</p>
-<button id="refresh">Refresh</button>
 </dialog>
 <dialog id="verdict" aria-live="polite"></dialog>
 <dialog id="shareFallback"><form method="dialog"><button>Close ×</button></form><h2>Share result</h2><textarea readonly id="shareText" aria-label="Result to copy" rows="8"></textarea></dialog>

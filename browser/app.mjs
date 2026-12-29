@@ -490,10 +490,28 @@ function account(){
  el('privacy').textContent=nickname?'Automatic posting is on for this browser. Stopping leaves past scores visible.':
    'Joining posts '+(currentScore?.status==='idle'?'this result and ':'')+'future results publicly. Use letters, digits, _ or -.'
 }
+const filters={size:'2',period:'today',order:'wins'}
+function selectFilter(key,value){
+ filters[key]=value
+ for(const b of el(key).querySelectorAll('button')){
+   const active=b.value===value
+   b.setAttribute('aria-pressed',active)
+   if(key==='order')b.parentElement.setAttribute('aria-sort',active?'descending':'none')
+ }
+}
+function profile(open){
+ el('join').hidden=!open
+ el('editNick').hidden=!nickname
+ el('editNick').textContent=nickname+' · '+(open?'Cancel':'Edit nickname')
+ el('editNick').setAttribute('aria-expanded',open)
+}
+el('editNick').onclick=()=>{account();profile(el('join').hidden)}
 async function standings(){
  const version=++boardRequest
- const params=new URLSearchParams({players:el('size').value,period:el('period').value,sort:el('order').value})
+ const params=new URLSearchParams({players:filters.size,period:filters.period,sort:filters.order})
+ el('playerCount').textContent=''
  const status=el('rankStatus')
+ el('rankScroll').scrollTop=0
  el('scores').replaceChildren()
  status.textContent='Loading standings…'
  try{
@@ -501,20 +519,35 @@ async function standings(){
    if(!r.ok)throw Error()
    const {rows}=await r.json()
    if(version!==boardRequest)return
-   status.textContent=rows.length?'':el('order').value==='rate'?'No one has five games yet.':'No scores yet. Take the first spot!'
+   const byRate=filters.order==='rate'
+   el('playerCount').textContent=rows.length===50?'Top 50':rows.length+' '+(rows.length===1?'player':'players')
+   status.textContent=rows.length?(byRate?'Minimum 5 games':''):byRate?'No one has played five games yet.':'No scores yet. Take the first spot!'
    for(const [i,row] of rows.entries()){
      const tr=el('scores').insertRow()
-     for(const value of [i+1,row.nick,row.wins,row.games,Math.round(row.wins*100/row.games)+'%',row.best])
-       tr.insertCell().textContent=value
+     const rank=tr.insertCell()
+     rank.textContent=i+1
+     if(i===0)rank.innerHTML='<svg viewBox="0 0 24 24" width="20" fill="currentColor" role="img" aria-label="First"><path d="M2 6l6 5 4-8 4 8 6-5-3 12H5zm3 14h14v2H5z"/></svg>'
+     const player=tr.insertCell()
+     player.textContent=row.nick
+     const count=document.createElement('small')
+     count.textContent=row.games+(row.games===1?' game':' games')
+     player.append(count)
+     for(const [key,value] of [['wins',row.wins],['rate',Math.round(row.wins*100/row.games)+'%'],['best',row.best]]){
+       const cell=tr.insertCell()
+       cell.textContent=value
+       if(key===filters.order)cell.className='metric'
+     }
    }
  }catch{
    if(version===boardRequest)status.textContent='Standings unavailable. You can still play.'
  }
 }
 function openBoard(){
- if(currentScore)el('size').value=String(currentScore.players)
+ if(currentScore)selectFilter('size',String(currentScore.players))
  account()
+ profile(!nickname)
  modal('leaders')
+ el('leaders').scrollTop=0
  standings()
 }
 el('rankings').onclick=openBoard
@@ -528,6 +561,7 @@ el('join').onsubmit=async e=>{
    localStorage.setItem('coup-nick',nickname)
  }catch{}
  account()
+ profile(false)
  await submitScore(currentScore)
  if(currentScore?.status==='failed')el('rankStatus').textContent='Could not post. Close and retry from your report.'
  else standings()
@@ -536,8 +570,14 @@ el('leave').onclick=()=>{
  nickname=''
  try{localStorage.removeItem('coup-nick')}catch{}
  account()
+ profile(true)
  scoreButton()
 }
 el('refresh').onclick=standings
-for(const key of ['size','period','order'])el(key).onchange=standings
+for(const key of Object.keys(filters)){
+ for(const b of el(key).querySelectorAll('button'))b.onclick=()=>{
+   selectFilter(key,b.value)
+   standings()
+ }
+}
 
