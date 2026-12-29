@@ -84,6 +84,7 @@ async function start(players,spectate){
  el('player').hidden=true
  el('recap').hidden=true
  el('postScore').hidden=true
+ el('quickJoin').hidden=true
  currentScore=null
  el('historyBtn').disabled=true
  for(const k of ['others','mine','actions','analysis','event'])el(k).replaceChildren()
@@ -306,7 +307,8 @@ function render(before){
  el('analysis').replaceChildren()
  el('player').hidden=!filmMode
  el('recap').hidden=!end
- el('postScore').hidden=watch||!end||filmMode
+ el('quickJoin').hidden=watch||!end||filmMode||!!nickname
+ el('postScore').hidden=watch||!end||filmMode||!nickname
  if(!watch&&end&&!filmMode)scoreButton()
  el('board').classList.toggle('compact',filmMode)
  if(filmMode){
@@ -506,19 +508,24 @@ function profile(open){
  el('editNick').setAttribute('aria-expanded',open)
 }
 el('editNick').onclick=()=>{account();profile(el('join').hidden)}
-async function standings(){
+async function standings(background=false){
  const version=++boardRequest
  const params=new URLSearchParams({players:filters.size,period:filters.period,sort:filters.order})
- el('playerCount').textContent=''
  const status=el('rankStatus')
- el('rankScroll').scrollTop=0
- el('scores').replaceChildren()
- status.textContent='Loading standings…'
+ if(!background){
+   el('playerCount').textContent=''
+   el('rankScroll').scrollTop=0
+   el('scores').replaceChildren()
+   status.textContent='Loading standings…'
+ }
  try{
-   const r=await fetch('/api/scores?'+params,{cache:'no-store',signal:AbortSignal.timeout(8000)})
+   const headers=playerId?{'X-Coup-Player':playerId}:{}
+   const r=await fetch('/api/scores?'+params,{headers,cache:'no-store',signal:AbortSignal.timeout(8000)})
    if(!r.ok)throw Error()
    const {rows}=await r.json()
    if(version!==boardRequest)return
+   const scroll=el('rankScroll').scrollTop
+   el('scores').replaceChildren()
    const byRate=filters.order==='rate'
    el('playerCount').textContent=rows.length===50?'Top 50':rows.length+' '+(rows.length===1?'player':'players')
    status.textContent=rows.length?(byRate?'Minimum 5 games':''):byRate?'No one has played five games yet.':'No scores yet. Take the first spot!'
@@ -531,6 +538,12 @@ async function standings(){
      player.textContent=row.nick
      const count=document.createElement('small')
      count.textContent=row.games+(row.games===1?' game':' games')
+     if(row.mine){
+       tr.classList.add('mine')
+       const badge=document.createElement('b')
+       badge.textContent='You'
+       count.append(badge)
+     }
      player.append(count)
      for(const [key,value] of [['wins',row.wins],['rate',Math.round(row.wins*100/row.games)+'%'],['best',row.best]]){
        const cell=tr.insertCell()
@@ -538,8 +551,9 @@ async function standings(){
        if(key===filters.order)cell.className='metric'
      }
    }
+   el('rankScroll').scrollTop=scroll
  }catch{
-   if(version===boardRequest)status.textContent='Standings unavailable. You can still play.'
+   if(version===boardRequest)status.textContent=background?'Refresh failed. Retrying…':'Standings unavailable. You can still play.'
  }
 }
 function openBoard(){
@@ -547,14 +561,21 @@ function openBoard(){
  account()
  profile(!nickname)
  modal('leaders')
+ clearInterval(refreshTimer)
+ refreshTimer=setInterval(()=>{
+   if(el('leaders').open&&!document.hidden)standings(true)
+ },15000)
  el('leaders').scrollTop=0
  standings()
 }
+let refreshTimer
+el('leaders').addEventListener('close',()=>{clearInterval(refreshTimer);boardRequest++})
 el('rankings').onclick=openBoard
 el('postScore').onclick=()=>currentScore?.status==='failed'&&nickname?submitScore(currentScore):openBoard()
-el('join').onsubmit=async e=>{
+el('quickJoin').onsubmit=el('join').onsubmit=async e=>{
  e.preventDefault()
- nickname=el('nick').value.trim()
+ const quick=e.currentTarget===el('quickJoin')
+ nickname=el(quick?'quickNick':'nick').value.trim()
  playerId||=newId()
  try{
    localStorage.setItem('coup-player',playerId)
@@ -562,7 +583,17 @@ el('join').onsubmit=async e=>{
  }catch{}
  account()
  profile(false)
+ if(quick){
+   el('quickJoin').hidden=true
+   el('postScore').hidden=false
+   el('quickJoin').reset()
+ }
+ const score=currentScore
  await submitScore(currentScore)
+ if(quick){
+   if(score===currentScore&&mode==='end'&&score.status==='saved'&&!document.querySelector('dialog[open]'))openBoard()
+   return
+ }
  if(currentScore?.status==='failed')el('rankStatus').textContent='Could not post. Close and retry from your report.'
  else standings()
 }
@@ -573,7 +604,7 @@ el('leave').onclick=()=>{
  profile(true)
  scoreButton()
 }
-el('refresh').onclick=standings
+el('refresh').onclick=()=>standings(true)
 for(const key of Object.keys(filters)){
  for(const b of el(key).querySelectorAll('button'))b.onclick=()=>{
    selectFilter(key,b.value)

@@ -14,7 +14,7 @@
 <div class="fan" aria-hidden="true"></div>
 <small>REINFORCEMENT LEARNING</small>
 <h1>Coup<span>.</span></h1>
-<p>Can you outbluff a model trained through self-play?</p>
+<p>Can you outbluff a neural network?</p>
 <div class="choices">
 <button class="primary" data-n="2">Play 1v1 <i>→</i></button>
 <button data-n="4">Play four-player <i>→</i></button>
@@ -43,6 +43,10 @@
 <section id="dock">
 <h2 id="prompt" aria-live="polite"></h2>
 <div id="recap" hidden></div>
+<form id="quickJoin" hidden>
+<div class="joinRow"><input id="quickNick" aria-label="Public nickname" placeholder="Public nickname" maxlength="14" autocomplete="off" required pattern="[a-zA-Z0-9_\-]{1,14}" title="Use letters, digits, _ or -"><button class="primary">Join &amp; post</button></div>
+<small>Share this and future scores publicly.</small>
+</form>
 <button id="postScore" hidden></button>
 <div id="actions"></div>
 <div id="player" hidden>

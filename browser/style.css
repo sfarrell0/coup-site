@@ -254,3 +254,11 @@ h1{font-size:clamp(54px,9svh,86px);line-height:1.1}
 #leaders .boardHead button,#leaders #joinBtn{float:none}
 #leaders button:focus-visible{outline:2px solid #d8bcff;outline-offset:-2px}
 @media(max-height:480px){#leaders[open]{display:block;overflow:auto}#boardFoot{max-height:none}}
+#leaders #scores tr.mine td{background:#ad88ef29;border-block:1px solid #b798e15e}
+#leaders #scores tr.mine td:first-child{border-radius:12px 0 0 12px}
+#leaders #scores tr.mine td:last-child{border-radius:0 12px 12px 0}
+#scores small b{display:inline-block;margin-left:5px;background:#d6bcff;color:#2a1941;padding:0 5px;border-radius:6px;font:600 11px/16px "Segoe UI",sans-serif}
+#quickJoin{margin:0 auto 10px;max-width:390px;text-align:center}
+#quickJoin input{flex:1;min-width:0;height:44px;font:16px "Segoe UI",sans-serif;padding:0 10px;background:#191321;border:1px solid #755c98;border-radius:9px;color:white}
+#quickJoin button{float:none;background:#d0b4f6;color:#241431;padding:0 16px;font-weight:600}
+#quickJoin small{font:12px/20px "Segoe UI",sans-serif;letter-spacing:0;color:#c6b5d7}

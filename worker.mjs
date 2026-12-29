@@ -30,10 +30,11 @@ export class Scoreboard {
    const period=q.get('period')==='all'?'all':today.format(Date.now())
    const sort=q.get('sort')
    const order=sort==='rate'?'1.0*wins/games DESC,wins DESC':sort==='best'?'best DESC,wins DESC':'wins DESC,best DESC'
-   const rows=this.sql.exec(`SELECT nick,games,wins,best FROM scores
+   const viewer=req.headers.get('X-Coup-Player')
+   const rows=this.sql.exec(`SELECT player,nick,games,wins,best FROM scores
      WHERE players=? AND period=? AND games>=?
      ORDER BY ${order},games ASC,nick COLLATE NOCASE LIMIT 50`,players,period,sort==='rate'?5:1)
-   return reply({rows:rows.toArray()})
+   return reply({rows:rows.toArray().map(({player,...row})=>player===viewer?{...row,mine:true}:row)})
   }
   if(req.method!=='POST')return reply({error:'Invalid method'},405)
   if(!req.headers.get('Content-Type')?.startsWith('application/json')||Number(req.headers.get('Content-Length')||0)>1024)
