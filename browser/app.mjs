@@ -83,6 +83,8 @@ async function start(players,spectate){
  el('table').hidden=false
  el('player').hidden=true
  el('recap').hidden=true
+ el('postScore').hidden=true
+ currentScore=null
  el('historyBtn').disabled=true
  for(const k of ['others','mine','actions','analysis','event'])el(k).replaceChildren()
  el('prompt').textContent='Loading table…'
@@ -131,12 +133,20 @@ function record(action){
  const bluff=claim&&!state.hands[state.seat].includes(claim)
  game.step(action)
  const success=move==='challenge'?game.view.seat!==state.seat:null
- frames.push({...state,action,prediction,bluff,success})
+ const challenged=move==='challenge'?frames.findLast(f=>f.claim):null
+ frames.push({...state,action,prediction,bluff,claim,success,contested:challenged?.claim,claimant:challenged?.seat})
 }
 function act(action){
  const before=snapshot()
  target=null
  record(action)
+ if(frames.at(-1).action==='challenge'){
+   revealChallenge(before)
+   return
+ }
+ finishAction(before)
+}
+function finishAction(before){
  // Finish the simulation after elimination. Replay retains every remaining decision.
  if(game.revealed[0].length===2)while(!finished())record()
  if(finished()){
@@ -145,6 +155,8 @@ function act(action){
    if(game.winner===0){stats.wins++;stats.streak++}else stats.streak=0
    stats.best=Math.max(stats.best,stats.streak)
    try{localStorage.setItem('coup-v1',JSON.stringify(stats))}catch{}
+   currentScore={id:newId(),players:n,win:game.winner===0,status:'idle'}
+   if(nickname)submitScore(currentScore)
  }
  render(before)
 }
@@ -280,15 +292,13 @@ function render(before){
  el('deck').setAttribute('aria-label',state.deckSize+' cards left in deck')
  const end=state.seat===undefined
  const last=frames[(filmMode?index:frames.length)-1]
- const lastPublic=game.history[state.count-1]
  const privateKeep=last?.action.startsWith('keep')&&last.seat&&mode==='live'
  el('others').innerHTML=state.hands.map((_,i)=>i?seat(state,i):'').join('')
  el('mine').innerHTML=seat(state,0)
  document.querySelectorAll('.selectable').forEach(b=>b.onclick=()=>act(target+':'+b.dataset.seat))
  el('event').textContent=last?name(last.seat)+' · '+(privateKeep?'Exchanging cards':label(last.action)):'First turn · '+name(0)
  if(last?.action==='challenge'){
-   el('event').textContent=last.success?'Bluff caught · '+name(state.seat)+' lost the challenge':
-     'Claim proven · '+name(lastPublic[0])+' revealed '+title(lastPublic[1].split(':')[1])
+   el('event').textContent=name(last.seat)+' · '+(last.success?'Bluff caught':'Challenge lost')+' · '+title(last.contested)
    if(before&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
      el('event').animate([{transform:'rotateX(75deg)',opacity:.2},{transform:'none',opacity:1}],300/speed)
  }
@@ -296,6 +306,8 @@ function render(before){
  el('analysis').replaceChildren()
  el('player').hidden=!filmMode
  el('recap').hidden=!end
+ el('postScore').hidden=watch||!end||filmMode
+ if(!watch&&end&&!filmMode)scoreButton()
  el('board').classList.toggle('compact',filmMode)
  if(filmMode){
    el('seek').max=frames.length
@@ -307,9 +319,8 @@ function render(before){
    el('insight').disabled=end
  }
  if(end){
-   const moves=watch?frames:frames.filter(f=>f.seat===0)
-   const calls=moves.filter(f=>f.action==='challenge')
-   el('recap').textContent=(watch?'Table':'You')+' · '+moves.filter(f=>f.bluff).length+' bluffs · '+calls.filter(f=>f.success).length+'/'+calls.length+' challenges won'
+   if(watch)el('recap').textContent=frames.filter(f=>f.bluff).length+' bluffs · '+frames.filter(f=>f.success).length+' caught'
+   else report()
    el('prompt').textContent=game.winner===null?'Draw':!watch&&game.winner===0?'You win!':name(game.winner)+' wins'
    button(watch?'Watch again':'Play again',()=>start(n,watch))
    if(!filmMode)button('Replay game',()=>film(true))
@@ -325,4 +336,208 @@ function render(before){
 
 
 
+
+// Count one prediction per opposing decision, using only the information
+// the opponent had before that decision. Claims and blocks both count.
+function summarize(rows){
+ let exact=0,reads=0,calls=0,won=0,attempts=0,passed=0,best=null
+ for(const [i,f] of rows.entries()){
+   if(f.seat===0){
+     if(f.action==='challenge'){calls++;if(f.success)won++}
+     if(!f.bluff)continue
+     attempts++
+     const estimates=[]
+     for(let j=i+1;j<rows.length;j++){
+       const response=rows[j]
+       if(response.prediction?.options?.challenge===undefined)break
+       if(response.action!=='pass')break
+       const probs=response.prediction.beliefs[response.hands.length-response.seat-1]
+       estimates.push(probs.reduce((s,p,k)=>s+(config.hands[k].includes(f.claim)?p:0),0))
+     }
+     if(estimates.length!==f.hands.filter(h=>h.length).length-1||!estimates.length)continue
+     passed++
+     const confidence=estimates.reduce((a,b)=>a+b)/estimates.length
+     if(!best||confidence<best.confidence)best={confidence,role:f.claim,index:i}
+   }else if(f.prediction&&f.hands[0].length){
+     const p=f.prediction.beliefs[f.hands.length-f.seat-1]
+     const guess=config.hands[p.indexOf(Math.max(...p))]
+     if([...f.hands[0]].sort().join()===guess.join())exact++
+     reads++
+   }
+ }
+ return {exact,reads,calls,won,attempts,passed,best}
+}
+function report(){
+ const {exact,reads,calls,won,attempts,passed,best}=summarize(frames)
+ const entries=[
+   ['Bluffs passed',passed+'/'+attempts],
+   ['Challenges won',won+'/'+calls],
+   ['Exact hand reads',reads?Math.round(100*exact/reads)+'%':'—'],
+   ['Win streak',stats.streak]
+ ]
+ const highlight=best?'Boldest bluff · '+title(best.role)+' · '+Math.round(best.confidence*100)+'% average belief':''
+ const box=el('recap')
+ box.innerHTML='<div class="metrics">'+entries.map(([k,v])=>'<div><strong>'+v+'</strong>'+k+'</div>').join('')+'</div>'+
+   (best?'<button id="highlight">'+highlight+' ↗</button>':'')+
+   '<div class="reportLinks"><button id="details">How it’s scored</button><button id="share">Share result ↗</button></div>'+
+   '<p id="scoring" hidden>A bluff passes if nobody challenges the false claim, even if the action is later blocked. The boldest one had the lowest average predicted chance you held the role. Opponents guessed your exact hand on '+exact+' of '+reads+' decisions.</p><span id="shared" role="status"></span>'
+ if(best)el('highlight').onclick=()=>{film(true);seek(best.index+1)}
+ el('details').onclick=()=>{el('scoring').hidden=!el('scoring').hidden}
+ el('share').onclick=async()=>{
+   const outcome=game.winner===0?'Victory':game.winner===null?'Draw':'Defeat'
+   const text=['Coup · '+outcome+' · '+(n===2?'Duel vs '+name(1):'4 players'),...entries.map(([k,v])=>k+' '+v),highlight,'https://coup.samfarrell.dev'].filter(Boolean).join('\n')
+   if(navigator.share){
+     try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+   }
+   try{await navigator.clipboard.writeText(text);el('shared').textContent='Result copied'}
+   catch{el('shareText').value=text;modal('shareFallback');el('shareText').select()}
+ }
+}
+
+let audio
+el('buzzLabel').hidden=!navigator.vibrate
+for(const key of ['sound','buzz']){
+ const toggle=el(key)
+ try{toggle.checked=localStorage.getItem('coup-'+key)==='on'}catch{}
+ toggle.onchange=()=>{
+   try{localStorage.setItem('coup-'+key,toggle.checked?'on':'off')}catch{}
+   if(key==='buzz'&&toggle.checked)navigator.vibrate?.(40)
+ }
+}
+document.addEventListener('click',()=>{
+ if(el('sound').checked&&window.AudioContext){
+   try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
+ }
+},true)
+function feedback(caught){
+ if(el('buzz').checked)navigator.vibrate?.(caught?[45,40,60]:50)
+ if(!audio||!el('sound').checked)return
+ const t=audio.currentTime,osc=audio.createOscillator(),level=audio.createGain()
+ osc.type='triangle'
+ osc.frequency.setValueAtTime(caught?240:370,t)
+ osc.frequency.exponentialRampToValueAtTime(caught?55:690,t+.16)
+ level.gain.setValueAtTime(.12,t)
+ level.gain.exponentialRampToValueAtTime(.001,t+.22)
+ osc.connect(level).connect(audio.destination)
+ osc.start(t);osc.stop(t+.23)
+}
+function revealChallenge(before){
+ stop()
+ const f=frames.at(-1),box=el('verdict')
+ const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(140,540/speed)
+ const role=title(f.contested)
+ const intro=(f.seat===0?'You challenge ':name(f.seat)+' challenges ')+(f.claimant===0?'your':name(f.claimant)+'’s')+' '+role+' claim'
+ box.innerHTML='<p>'+intro+'</p><div class="flip">'+card('hidden')+'</div><h2>Challenge</h2><div id="consequence">Checking the claim…</div>'
+ box.className=''
+ box.style.setProperty('--delay',delay+'ms')
+ el('actions').replaceChildren()
+ box.showModal()
+ box.oncancel=e=>e.preventDefault()
+ const show=()=>{
+   box.className=f.success?'caught':'proven'
+   box.querySelector('.flip').innerHTML=card(f.contested)
+   box.querySelector('h2').textContent=f.success?'BLUFF CAUGHT':'CLAIM PROVEN'
+   el('consequence').textContent=(game.view.seat===0?'You lose':name(game.view.seat)+' loses')+' an influence'
+   box.onclick=()=>box.close()
+   timer=setTimeout(()=>box.close(),Math.max(450,1350/speed))
+   feedback(f.success)
+ }
+ box.onclose=()=>{
+   stop()
+   box.onclick=null
+   finishAction(before)
+ }
+ if(delay)timer=setTimeout(show,delay)
+ else show()
+}
+
+// Only a completed human game creates a score. Retry with the same id.
+let nickname='',playerId='',currentScore=null,boardRequest=0
+try{
+ nickname=localStorage.getItem('coup-nick')||''
+ playerId=localStorage.getItem('coup-player')||''
+}catch{}
+function newId(){
+ if(crypto.randomUUID)return crypto.randomUUID()
+ const bytes=crypto.getRandomValues(new Uint8Array(16))
+ bytes[6]=64|(bytes[6]&15)
+ bytes[8]=128|(bytes[8]&63)
+ return Array.from(bytes,(b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('')
+}
+function scoreButton(){
+ if(!currentScore)return
+ const b=el('postScore')
+ b.disabled=currentScore.status==='pending'
+ b.textContent=({pending:'Posting…',saved:'Score posted · View standings ↗',failed:'Score offline · Retry'})[currentScore.status]||'Join leaderboard ↗'
+}
+async function submitScore(score){
+ if(!nickname||!score||['pending','saved'].includes(score.status))return
+ score.status='pending'
+ scoreButton()
+ try{
+   const {id,players,win}=score
+   const response=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({id,players,win,nick:nickname,player:playerId}),signal:AbortSignal.timeout(8000)})
+   if(!response.ok||!(await response.json()).saved)throw Error()
+   score.status='saved'
+ }catch{score.status='failed'}
+ if(score===currentScore)scoreButton()
+}
+function account(){
+ el('nick').value=nickname
+ el('joinBtn').textContent=nickname?'Update':currentScore?.status==='idle'?'Join & post':'Join'
+ el('leave').hidden=!nickname
+ el('privacy').textContent=nickname?'Automatic posting is on for this browser. Stopping leaves past scores visible.':
+   'Joining posts '+(currentScore?.status==='idle'?'this result and ':'')+'future results publicly. Use letters, digits, _ or -.'
+}
+async function standings(){
+ const version=++boardRequest
+ const params=new URLSearchParams({players:el('size').value,period:el('period').value,sort:el('order').value})
+ const status=el('rankStatus')
+ el('scores').replaceChildren()
+ status.textContent='Loading standings…'
+ try{
+   const r=await fetch('/api/scores?'+params,{cache:'no-store',signal:AbortSignal.timeout(8000)})
+   if(!r.ok)throw Error()
+   const {rows}=await r.json()
+   if(version!==boardRequest)return
+   status.textContent=rows.length?'':el('order').value==='rate'?'No one has five games yet.':'No scores yet. Take the first spot!'
+   for(const [i,row] of rows.entries()){
+     const tr=el('scores').insertRow()
+     for(const value of [i+1,row.nick,row.wins,row.games,Math.round(row.wins*100/row.games)+'%',row.best])
+       tr.insertCell().textContent=value
+   }
+ }catch{
+   if(version===boardRequest)status.textContent='Standings unavailable. You can still play.'
+ }
+}
+function openBoard(){
+ if(currentScore)el('size').value=String(currentScore.players)
+ account()
+ modal('leaders')
+ standings()
+}
+el('rankings').onclick=openBoard
+el('postScore').onclick=()=>currentScore?.status==='failed'&&nickname?submitScore(currentScore):openBoard()
+el('join').onsubmit=async e=>{
+ e.preventDefault()
+ nickname=el('nick').value.trim()
+ playerId||=newId()
+ try{
+   localStorage.setItem('coup-player',playerId)
+   localStorage.setItem('coup-nick',nickname)
+ }catch{}
+ account()
+ await submitScore(currentScore)
+ if(currentScore?.status==='failed')el('rankStatus').textContent='Could not post. Close and retry from your report.'
+ else standings()
+}
+el('leave').onclick=()=>{
+ nickname=''
+ try{localStorage.removeItem('coup-nick')}catch{}
+ account()
+ scoreButton()
+}
+el('refresh').onclick=standings
+for(const key of ['size','period','order'])el(key).onchange=standings
 

@@ -24,6 +24,7 @@ main{max-width:880px;margin:auto;padding:0 clamp(9px,3vw,24px)}
 button{min-height:44px;touch-action:manipulation;padding:9px 12px}
 header,.controls,.cards,.row,.fan,#others,#stats,.guide{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{border-bottom:1px solid var(--line);height:56px;font-size:14px}
+#help{margin-left:auto}
 header button,#learn,form button{color:var(--accent);background:transparent;border:0;padding:6px}
 form button{float:right}
 dialog h2{margin-top:5px}
@@ -157,3 +158,62 @@ h1{font-size:clamp(54px,9svh,86px);line-height:1.1}
 #roleBody .card{margin:10px auto 16px}
 #roleBody{text-align:center}
 #recap{text-align:center;color:var(--accent);font-size:14px;margin:0 0 12px}
+#home .effects{display:flex;justify-content:center;gap:20px;color:var(--muted);font-size:14px}
+.effects label{display:flex;align-items:center;gap:4px;min-height:44px}
+.effects input{accent-color:#cbb6f3;width:17px;height:17px}
+#verdict{text-align:center;max-width:360px;padding:18px 14px 26px;--result:#d8c3ff}
+#verdict p{margin:0 0 18px}
+#verdict .flip{width:115px;margin:auto;perspective:500px}
+#verdict .card{width:100%}
+#verdict h2{color:var(--result);margin:16px auto 3px;letter-spacing:.04em;font-size:21px}
+#verdict.caught{--result:#ff9fa5}
+#verdict.proven{--result:#93eabe}
+#verdict.caught .flip{position:relative}
+#verdict.caught .flip:after{content:'';position:absolute;inset:49% -10%;height:5px;background:#ff686e;transform:rotate(-49deg);box-shadow:0 0 6px #250519}
+@media(prefers-reduced-motion:no-preference){
+ #verdict[open]:not(.caught,.proven) .card{animation:turnAway var(--delay) ease-in both}
+ #verdict:is(.caught,.proven) .card{animation:turnUp .24s ease-out}
+ #verdict.caught::backdrop{animation:flash .42s ease-out}
+}
+@keyframes turnAway{to{transform:rotateY(90deg)}}
+@keyframes turnUp{from{transform:rotateY(-90deg)}}
+@keyframes flash{from{background:#871b36b0}}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:10px 0;font-size:12px;color:#cdc6da}
+.metrics div{padding:0 5px}
+.metrics div+div{border-left:1px solid var(--line)}
+.metrics strong{display:block;font-size:20px;color:#f6efff}
+#recap button{background:none;border:0;color:var(--accent);padding:5px 8px;font-size:13px}
+#recap #highlight{color:#ffda89}
+.reportLinks{display:flex;justify-content:space-evenly}
+#recap #share{color:#eeeaf5;font-weight:600}
+#scoring{line-height:1.45}
+#shareText{width:100%;font:inherit;padding:8px}
+#table:has(#recap:not([hidden])) #board .cards{--w:min(9svh,90px)}
+#table:has(#recap:not([hidden])) #felt{min-height:54px}
+@media(max-height:740px){
+ #table:has(#recap:not([hidden])) #board .cards{--w:7svh}
+ #table:has(#recap:not([hidden])) #felt{display:none}
+ #recap{margin-bottom:4px}
+ .metrics{padding:5px 0}
+}
+#postScore{display:block;margin:0 auto 8px;color:#dfcaff;width:100%;background:#312641}
+#postScore[hidden]{display:none}
+#leaders{padding:18px;max-height:90svh}
+#leaders h2{margin-bottom:18px}
+#leaders p{font-size:13px;color:#c3b9d1;line-height:1.4;margin:9px 0}
+#leaders label{font-size:14px}
+.joinRow,.filters{display:flex;gap:6px;margin-top:6px}
+#leaders input,#leaders select{min-width:0;flex:1;font-size:16px;color:inherit;background:#181421;border:1px solid #514365;border-radius:8px;padding:8px}
+#leaders select{font-size:14px;min-height:44px;padding:5px}
+.filters{margin-top:16px}
+#leaders table{border-collapse:collapse;font-size:13px;width:100%;text-align:right}
+#leaders :is(td,th){padding:10px 2px;border-bottom:1px solid var(--line)}
+#leaders :is(td,th):nth-child(2){text-align:left;overflow-wrap:anywhere;max-width:105px}
+#leaders th,#leaders tbody tr:first-child{color:#fada96}
+#leaders #leave{color:var(--accent);font-size:13px;padding:2px 0;border:none;background:none}
+#leaders #refresh{width:100%}
+@media(max-height:740px){
+ #table:has(#recap:not([hidden])) #board{padding:0}
+ #table:has(#recap:not([hidden])) #board .cards{--w:6svh}
+ #postScore{margin-bottom:4px}
+}

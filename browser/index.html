@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <main>
 <section id="home">
-<header><a href="https://samfarrell.dev">← Sam Farrell</a><button id="help">How to play ↗</button></header>
+<header><button id="rankings">Leaderboard ↗</button><button id="help">How to play ↗</button></header>
 <div class="hero">
 <div class="fan" aria-hidden="true"></div>
 <small>REINFORCEMENT LEARNING</small>
@@ -23,6 +23,7 @@
 <div id="stats"></div>
 <button id="learn">How it was trained ↗</button>
 <button id="credits">Photo credits</button>
+<div class="effects"><label><input type="checkbox" id="sound"> Sound</label><label id="buzzLabel"><input type="checkbox" id="buzz"> Vibration</label></div>
 </div>
 </section>
 <section id="table" hidden>
@@ -42,6 +43,7 @@
 <section id="dock">
 <h2 id="prompt" aria-live="polite"></h2>
 <div id="recap" hidden></div>
+<button id="postScore" hidden></button>
 <div id="actions"></div>
 <div id="player" hidden>
 <input type="range" min="0" value="0" id="seek" aria-label="Decision">
@@ -51,6 +53,27 @@
 </section>
 </section>
 </main>
+<dialog id="leaders">
+<form method="dialog"><button>Close ×</button></form>
+<h2>Leaderboard</h2>
+<form id="join">
+<label for="nick">Public nickname</label>
+<div class="joinRow"><input id="nick" autocomplete="off" maxlength="14" placeholder="Your nickname" required pattern="[a-zA-Z0-9_\-]{1,14}" title="Use letters, digits, _ or -"><button class="primary" id="joinBtn">Join</button></div>
+<p id="privacy">Joining posts your finished games from this browser. Use letters, numbers, _ or -.</p>
+<button type="button" id="leave" hidden>Stop posting</button>
+</form>
+<div class="filters">
+<select id="size" aria-label="Players"><option value="2">Duel</option><option value="4">4 players</option></select>
+<select id="period" aria-label="Period"><option value="today">Today</option><option value="all">All time</option></select>
+<select id="order" aria-label="Rank by"><option value="wins">Wins</option><option value="rate">Win rate</option><option value="best">Streak</option></select>
+</div>
+<p id="rankStatus" role="status"></p>
+<table><thead><tr><th>#</th><th>Player</th><th>Wins</th><th>Games</th><th>Rate</th><th>Best</th></tr></thead><tbody id="scores"></tbody></table>
+<p>Today resets at midnight Pacific. Win rate rankings require five games. Best is the longest win streak. Scores are self-reported.</p>
+<button id="refresh">Refresh</button>
+</dialog>
+<dialog id="verdict" aria-live="polite"></dialog>
+<dialog id="shareFallback"><form method="dialog"><button>Close ×</button></form><h2>Share result</h2><textarea readonly id="shareText" aria-label="Result to copy" rows="8"></textarea></dialog>
 <dialog id="modes"><form method="dialog"><button>Close ×</button></form><h2>Watch self-play</h2><p>See every hand and inspect each bot’s predictions.</p><div class="choices"><button data-watch="2">Watch duel</button><button data-watch="4">Watch four players</button></div></dialog>
 <dialog id="log"><form method="dialog"><button>Close ×</button></form><h2>History</h2><div id="history"></div></dialog>
 <dialog id="training"><form method="dialog"><button>Close ×</button></form><h2>How the models work</h2>

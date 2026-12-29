@@ -1,0 +1,10 @@
+{
+  "name": "coup-site",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-09",
+  "assets": { "directory": "./browser", "binding": "ASSETS" },
+  "durable_objects": {
+    "bindings": [{ "name": "BOARD", "class_name": "Scoreboard" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scoreboard"] }]
+}
