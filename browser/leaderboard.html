@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global leaderboard · Coup</title>
+<link rel="icon" href="/crown.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0,#332347,transparent 65%),#131118;color:#f6f1ff;font: min(1.6vw,2.85vh) "Segoe UI",Arial,sans-serif;padding:5vh 4vw;font-variant-numeric:tabular-nums}
+header,footer,h2,header div{display:flex;align-items:center;justify-content:space-between;gap:.7em}
+img{width:2.5em}
+h1,h2{margin:0;letter-spacing:-.035em}
+h1{font-size:2em}
+h2{font-size:1.45em}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vw;margin:4vh 0}
+section{padding:1.3em;border-radius:1em;background:#ffffff06;border:1px solid #ffffff20;min-height:69vh}
+small,footer{font-size:.9em;color:#c3b9d3}
+small{font-weight:500;font-size:.58em;letter-spacing:0;color:#8ce1bf}
+.stale{color:#ffcc88}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:.7em}
+th{color:#bfb4ce;font-size:.76em;font-weight:500}
+td,th{height:6.2vh;border-bottom:1px solid #ffffff17}
+td:nth-child(2),th:nth-child(2){text-align:left;padding-left:.7em}
+td:nth-child(2){font-weight:600;font-size:.95em}
+td:nth-child(3){font-weight:bold;color:#dcc5ff}
+td:first-child,th:first-child{text-align:center;width:2em}
+b{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;color:#afa5bf}
+tr:nth-child(-n+3) b{color:#19151f;background:#ffd37a}
+tr:nth-child(2) b{background:#d0d8ed}
+tr:nth-child(3) b{background:#e8aa82}
+a{color:#dcc5ff;text-decoration:none;font-weight:600}
+p{color:#c3b9d3;text-align:center;margin-top:15vh}
+@media(max-aspect-ratio:6/5){
+ body{font-size:clamp(14px,3.7vw,24px)}
+ main{grid-template-columns:1fr}
+ section{min-height:auto}
+ h1{font-size:1.35em}
+ header,footer{flex-wrap:wrap}
+ p{margin:2em 0}
+}
+</style>
+<header><div><img src="/crown.svg" alt=""><h1>Global leaderboard</h1></div><span>All time · Top 8 by wins</span></header>
+<main>
+<section><h2>1v1 <small>Connecting…</small></h2><div></div></section>
+<section><h2>Four-player <small>Connecting…</small></h2><div></div></section>
+</main>
+<footer><span>Best streak counts consecutive wins</span><a href="/">Play at coup.samfarrell.dev ↗</a></footer>
+<template>
+<table>
+<thead><tr><th>#</th><th>Player</th><th>Wins</th><th>Win %</th><th>Best streak</th></tr></thead>
+<tbody></tbody>
+</table>
+</template>
+<script>
+function watch(section,players){
+ const status=section.querySelector('small')
+ const panel=section.querySelector('div')
+ async function refresh(){
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),8000)
+  try{
+   const response=await fetch('/api/scores?players='+players+'&period=all',{credentials:'omit',signal:controller.signal})
+   if(!response.ok)throw Error(response.status)
+   const {rows}=await response.json()
+   const table=document.querySelector('template').content.cloneNode(true)
+   const body=table.querySelector('tbody')
+   rows.slice(0,8).forEach(({nick,wins,games,best},i)=>{
+    const row=body.insertRow()
+    row.insertCell().appendChild(document.createElement('b')).textContent=i+1
+    for(const value of [nick,wins,Math.round(100*wins/games)+'%',best])row.insertCell().textContent=value
+   })
+   if(rows.length)panel.replaceChildren(table)
+   else panel.replaceChildren(Object.assign(document.createElement('p'),{textContent:'Waiting for the first score'}))
+   status.className=''
+   status.textContent='● Live'
+  }catch{
+   status.className='stale'
+   status.textContent=panel.childElementCount?'Last saved scores · Retrying…':'Reconnecting…'
+  }finally{clearTimeout(timeout)}
+ }
+ refresh()
+ setInterval(refresh,10000)
+}
+document.querySelectorAll('section').forEach((section,i)=>watch(section,i?4:2))
+</script>
+</html>
