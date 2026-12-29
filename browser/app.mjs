@@ -430,7 +430,7 @@ function revealChallenge(before){
  const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(140,540/speed)
  const role=title(f.contested)
  const intro=(f.seat===0?'You challenge ':name(f.seat)+' challenges ')+(f.claimant===0?'your':name(f.claimant)+'’s')+' '+role+' claim'
- box.innerHTML='<p>'+intro+'</p><div class="flip">'+card('hidden')+'</div><h2>Challenge</h2><div id="consequence">Checking the claim…</div>'
+ box.innerHTML='<p>'+intro+'</p><div class="flip">'+card('hidden')+'</div><h2>Challenge</h2><strong id="proof">Checking the claim…</strong><div id="consequence"></div><small>Tap to continue</small>'
  box.className=''
  box.style.setProperty('--delay',delay+'ms')
  el('actions').replaceChildren()
@@ -438,11 +438,14 @@ function revealChallenge(before){
  box.oncancel=e=>e.preventDefault()
  const show=()=>{
    box.className=f.success?'caught':'proven'
-   box.querySelector('.flip').innerHTML=card(f.contested)
+   const symbol=f.success?'M7 7L33 33M33 7L7 33':'M5 20L15 30L35 9'
+   box.querySelector('.flip').innerHTML=card(f.contested)+
+     `<svg class="verdictMark" viewBox="0 0 40 40" aria-hidden="true"><path d="${symbol}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
    box.querySelector('h2').textContent=f.success?'BLUFF CAUGHT':'CLAIM PROVEN'
-   el('consequence').textContent=(game.view.seat===0?'You lose':name(game.view.seat)+' loses')+' an influence'
+   el('proof').textContent=name(f.claimant)+(f.success?' did not have ':' had ')+role+'.'
+   el('consequence').textContent=(game.view.seat===0?'You lose':name(game.view.seat)+' loses')+' an influence.'
    box.onclick=()=>box.close()
-   timer=setTimeout(()=>box.close(),Math.max(450,1350/speed))
+   timer=setTimeout(()=>box.close(),2000)
    feedback(f.success)
  }
  box.onclose=()=>{

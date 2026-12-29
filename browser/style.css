@@ -168,13 +168,32 @@ h1{font-size:clamp(54px,9svh,86px);line-height:1.1}
 #verdict h2{color:var(--result);margin:16px auto 3px;letter-spacing:.04em;font-size:21px}
 #verdict.caught{--result:#ff9fa5}
 #verdict.proven{--result:#93eabe}
-#verdict.caught .flip{position:relative}
-#verdict.caught .flip:after{content:'';position:absolute;inset:49% -10%;height:5px;background:#ff686e;transform:rotate(-49deg);box-shadow:0 0 6px #250519}
+#verdict{border:1px solid var(--result);border-radius:18px;outline:none}
+#verdict .flip{position:relative}
+#verdict.caught{--mark:#ff515e}
+#verdict.proven{--mark:#56f5aa}
+#verdict.proven .card{box-shadow:0 0 24px #56f5aa73;border-color:var(--mark)}
+#verdict .verdictMark{position:absolute;right:-22px;bottom:14%;width:62px;height:62px;padding:7px;border-radius:50%;background:#17131ff5;border:3px solid currentColor;color:var(--mark);box-shadow:0 4px 12px #100a1acc}
+#verdict small{display:block;margin-top:14px;color:var(--muted);letter-spacing:0}
+#verdict:not(.proven,.caught) small{visibility:hidden}
+#verdict:is(.caught,.proven){cursor:pointer}
+#consequence{min-height:1.5em}
 @media(prefers-reduced-motion:no-preference){
  #verdict[open]:not(.caught,.proven) .card{animation:turnAway var(--delay) ease-in both}
  #verdict:is(.caught,.proven) .card{animation:turnUp .24s ease-out}
  #verdict.caught::backdrop{animation:flash .42s ease-out}
+ #verdict.caught .flip{animation:bluffShake .48s .24s ease-out}
+ #verdict .verdictMark{animation:markIn .16s .2s ease-out both}
 }
+@keyframes bluffShake{
+ 0%,100%{transform:none}
+ 12%,36%{transform:translateX(-12px) rotate(-6deg)}
+ 24%,48%{transform:translateX(12px) rotate(6deg)}
+ 62%{transform:translateX(-7px) rotate(-3deg)}
+ 76%{transform:translateX(5px) rotate(2deg)}
+ 88%{transform:translateX(-3px)}
+}
+@keyframes markIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 @keyframes turnAway{to{transform:rotateY(90deg)}}
 @keyframes turnUp{from{transform:rotateY(-90deg)}}
 @keyframes flash{from{background:#871b36b0}}
